@@ -17,15 +17,38 @@ function isObj(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object" && !Array.isArray(v);
 }
 
-export async function POST(req: Request) {
-  let body: { roles?: string[]; location?: string[] };
+export async function GET() {
+  const root = careerOpsRoot();
+  const file = path.join(root, "portals.yml");
+  let doc: Record<string, unknown> = {};
   try {
-    body = (await req.json()) as { roles?: string[]; location?: string[] };
+    doc = (yaml.load(fs.readFileSync(file, "utf8")) as Record<string, unknown>) || {};
+  } catch {
+    try {
+      doc = (yaml.load(fs.readFileSync(path.join(root, "templates", "portals.example.yml"), "utf8")) as Record<string, unknown>) || {};
+    } catch {
+      doc = {};
+    }
+  }
+
+  const tf = isObj(doc.title_filter) ? doc.title_filter : {};
+  const roles = Array.isArray(tf.positive) ? tf.positive : [];
+  
+  const lf = isObj(doc.location_filter) ? doc.location_filter : {};
+  const location = Array.isArray(lf.allow) ? lf.allow : [];
+  const block = Array.isArray(lf.block) ? lf.block : [];
+  const always_allow = Array.isArray(lf.always_allow) ? lf.always_allow : [];
+
+  return Response.json({ roles, location, block, always_allow });
+}
+
+export async function POST(req: Request) {
+  let body: { roles?: string[]; location?: string[]; block?: string[]; always_allow?: string[] };
+  try {
+    body = (await req.json()) as { roles?: string[]; location?: string[]; block?: string[]; always_allow?: string[] };
   } catch {
     return Response.json({ error: "bad json" }, { status: 400 });
   }
-  const roles = (Array.isArray(body.roles) ? body.roles : []).map((r) => String(r).trim()).filter(Boolean).slice(0, 24);
-  if (roles.length === 0) return Response.json({ error: "no roles" }, { status: 400 });
 
   const root = careerOpsRoot();
   const file = path.join(root, "portals.yml");
@@ -40,12 +63,26 @@ export async function POST(req: Request) {
     }
   }
 
-  const tf = isObj(doc.title_filter) ? { ...doc.title_filter } : {};
-  tf.positive = roles; // replace ONLY the positive keywords; keep negative/etc.
-  doc.title_filter = tf;
-  if (Array.isArray(body.location) && body.location.length) {
+  if (body.roles !== undefined) {
+    const roles = (Array.isArray(body.roles) ? body.roles : []).map((r) => String(r).trim()).filter(Boolean).slice(0, 24);
+    if (roles.length > 0) {
+      const tf = isObj(doc.title_filter) ? { ...doc.title_filter } : {};
+      tf.positive = roles; // replace ONLY the positive keywords; keep negative/etc.
+      doc.title_filter = tf;
+    }
+  }
+
+  if (body.location !== undefined || body.block !== undefined || body.always_allow !== undefined) {
     const lf = isObj(doc.location_filter) ? { ...doc.location_filter } : {};
-    lf.allow = body.location.map((l) => String(l).trim()).filter(Boolean);
+    if (body.location !== undefined) {
+      lf.allow = (Array.isArray(body.location) ? body.location : []).map((l) => String(l).trim()).filter(Boolean);
+    }
+    if (body.block !== undefined) {
+      lf.block = (Array.isArray(body.block) ? body.block : []).map((l) => String(l).trim()).filter(Boolean);
+    }
+    if (body.always_allow !== undefined) {
+      lf.always_allow = (Array.isArray(body.always_allow) ? body.always_allow : []).map((l) => String(l).trim()).filter(Boolean);
+    }
     doc.location_filter = lf;
   }
 

@@ -201,8 +201,9 @@ Levels are additive — they are executed in order, and results are merged and d
 
 6. **Level 3 — WebSearch Queries** (parallel if possible):
    For each query in `search_queries` with `enabled: true` (general queries by portal/role — not dedicated queries for a company with an active local parser):
-   a. Execute WebSearch with the defined `query`.
-   b. From each result, extract: `{title, url, company}`.
+   a. **Override Regions:** If `location_filter.allow` is configured in `portals.yml`, append those locations to the search query (e.g., `... "India" OR "UAE"`) and ignore/strip any hardcoded regions (like "Europe", "EMEA", "España", "US") originally written in the query.
+   b. Execute WebSearch with the updated `query`.
+   c. From each result, extract: `{title, url, company}`.
       - **title**: from the result title (before " @ " or " | ")
       - **url**: URL of the result
       - **company**: after " @ " in the title, or extract from the domain/path
