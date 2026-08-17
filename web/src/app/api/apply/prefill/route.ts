@@ -127,8 +127,25 @@ export async function POST(req: Request) {
       const fieldsList = s.fields
         .map((f) => `${f.id}\t${f.type}${f.required ? "*" : ""}\t${f.label}${f.options ? `\t[options: ${f.options.join(" | ")}]` : ""}`)
         .join("\n");
+      const readSafe = (rel: string) => {
+        try {
+          return fs.readFileSync(path.join(careerOpsRoot(), rel), "utf-8");
+        } catch {
+          return "";
+        }
+      };
+      
+      const cv = readSafe("cv.md").trim();
+      const profile = readSafe("config/profile.yml").trim();
       const mem = readMemory().trim();
-      const prompt = `You are pre-filling a job application for the user (company/role: ${s.title}). Read cv.md and config/profile.yml; if a matching report for this company exists in reports/, read it too. Ground EVERY answer in the REAL candidate — never invent facts.${mem ? `\n\nDurable notes about the user:\n${mem}` : ""}
+      
+      const prompt = `You are pre-filling a job application for the user (company/role: ${s.title}). Ground EVERY answer in the REAL candidate — never invent facts.${mem ? `\n\nDurable notes about the user:\n${mem}` : ""}
+
+Here is the candidate's CV:
+${cv}
+
+Here is the candidate's profile:
+${profile}
 
 FIELDS (id ⇥ type ⇥ label ⇥ options):
 ${fieldsList}
@@ -139,7 +156,7 @@ For each field give the best answer:
 - select/radio → choose the best-matching option using the EXACT option text from the list.
 - NEVER fill legal / visa / work-authorization / salary / demographic / sensitive fields → set needs_confirmation:true and value:"".
 
-Output ONLY a compact JSON object mapping each field id → {"value": "...", "needs_confirmation": boolean}. No prose, no markdown, no code fence.`;
+Output ONLY a compact JSON object mapping each field id → {"value": "...", "needs_confirmation": boolean}. No prose, no markdown, no code fence, no tool usage.`;
 
       log(`Form: "${s.title}" · ${s.fields.length} fields · prompt ${prompt.length} chars · memory ${mem.length} chars`);
       log(`Planner: ${cliId} (${binPath})`);

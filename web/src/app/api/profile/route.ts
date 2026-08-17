@@ -55,6 +55,23 @@ function patchToProfile(p: ProfilePatch): Record<string, unknown> {
   return out;
 }
 
+export async function GET() {
+  const root = careerOpsRoot();
+  const file = path.join(root, "config", "profile.yml");
+  let profile: Record<string, unknown> = {};
+  if (fs.existsSync(file)) {
+    try {
+      const parsed = yaml.load(fs.readFileSync(file, "utf8"));
+      profile = isObj(parsed) ? parsed : {};
+    } catch {
+      /* ignore */
+    }
+  }
+  const candidate = isObj(profile.candidate) ? profile.candidate : {};
+  const location = typeof candidate.location === "string" ? candidate.location : "";
+  return Response.json({ location });
+}
+
 export async function POST(req: Request) {
   let patch: ProfilePatch;
   try {

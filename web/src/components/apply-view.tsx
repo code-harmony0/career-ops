@@ -38,12 +38,12 @@ export function ApplyView() {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && a.open(input.trim())}
+            onKeyDown={(e) => e.key === "Enter" && a.open(input.trim(), { prefill: true, company: a.company })}
             placeholder="Paste an application form URL (Ashby, Lever, Greenhouse…)"
             className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-faint"
           />
           <button
-            onClick={() => a.open(input.trim())}
+            onClick={() => a.open(input.trim(), { prefill: true, company: a.company })}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-brand-foreground transition-colors hover:bg-brand-200"
           >
             <Wand2 className="size-4" /> Read form
@@ -102,6 +102,14 @@ export function ApplyView() {
 
       {/* driving: watch the agent reach the form live (it navigates, never submits) */}
       {driving && <DrivePanel steps={a.driveSteps} />}
+
+      {busy && (
+        <div className="co-rise mt-6 flex justify-center">
+          <button onClick={a.abortDrive} className="text-sm font-medium text-muted underline decoration-border underline-offset-4 transition-colors hover:text-foreground">
+            Stop AI & provide form link manually
+          </button>
+        </div>
+      )}
 
       {a.error && (
         <p className="co-rise mb-3 flex items-start gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 backdrop-blur-sm dark:text-amber-400">

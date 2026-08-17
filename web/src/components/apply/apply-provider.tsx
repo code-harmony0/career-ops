@@ -27,6 +27,7 @@ type ApplyCtx = {
   setAnswer: (idOrLabel: string, value: string) => void;
   fill: () => Promise<void>;
   agentFill: () => Promise<void>;
+  abortDrive: () => void;
   reset: () => void;
 };
 
@@ -342,6 +343,25 @@ export function ApplyProvider({ children }: { children: React.ReactNode }) {
   const agentFillRef = useRef(agentFill);
   agentFillRef.current = agentFill;
 
+  const abortDrive = useCallback(() => {
+    if (sessionId.current) {
+      const id = sessionId.current;
+      void fetch("/api/apply/close", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: id }), keepalive: true }).catch(() => {});
+    }
+    sessionId.current = null;
+    setStatus("error");
+    setError("Agent stopped. Please provide the direct form link.");
+    setDriveSteps([]);
+    setFields([]);
+    setAnswers({});
+    setMeta({});
+    setSteps([]);
+    setShots([]);
+    setPrefillLog([]);
+    setIssues([]);
+    // Deliberately preserving company, url, and pendingPrefill so manual entry retains context.
+  }, []);
+
   const reset = useCallback(() => {
     if (sessionId.current) {
       const id = sessionId.current;
@@ -366,8 +386,8 @@ export function ApplyProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, url, title, company, fields, answers, meta, steps, shots, prefillLog, issues, driveSteps, error, open, prefill, setAnswer, fill, agentFill, reset }),
-    [status, url, title, company, fields, answers, meta, steps, shots, prefillLog, issues, driveSteps, error, open, prefill, setAnswer, fill, agentFill, reset],
+    () => ({ status, url, title, company, fields, answers, meta, steps, shots, prefillLog, issues, driveSteps, error, open, prefill, setAnswer, fill, agentFill, abortDrive, reset }),
+    [status, url, title, company, fields, answers, meta, steps, shots, prefillLog, issues, driveSteps, error, open, prefill, setAnswer, fill, agentFill, abortDrive, reset],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

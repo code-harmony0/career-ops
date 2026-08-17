@@ -128,17 +128,16 @@ async function headedBrowser(): Promise<Browser> {
   let nb: Browser;
   try {
     nb = await chromium.launch({
-      channel: "chrome",
+      executablePath: "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
       headless: false,
       args: ["--window-position=-3200,-3200", "--window-size=1280,940"], // off-screen during fill; moved on-screen at handoff
     });
   } catch {
-    // No system Google Chrome → fall back to Playwright's bundled Chromium if
-    // present; otherwise a clear, actionable error.
+    // Fall back to Playwright's bundled Chromium if Brave isn't found
     try {
       nb = await chromium.launch({ headless: false, args: ["--window-position=-3200,-3200", "--window-size=1280,940"] });
     } catch {
-      throw new Error("The apply feature needs Google Chrome. Install Chrome (or run: npx playwright install chromium) and try again.");
+      throw new Error("The apply feature needs Brave Browser or Chromium. Install Brave and try again.");
     }
   }
   globalThis.__coHeadedBrowser = nb;

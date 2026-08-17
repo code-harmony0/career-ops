@@ -55,9 +55,13 @@ async function snapshot(frame: Frame): Promise<{ text: string; n: number }> {
 }
 
 /** One planner turn (Claude-first: --resume keeps the loop's context cheaply). */
-function plannerTurn(binPath: string, prompt: string, resumeId: string | null): Promise<{ out: string; sessionId: string | null }> {
-  const base = resumeId ? ["-p", "--resume", resumeId, prompt] : ["-p", prompt];
-  const args = [...base, "--output-format", "json", "--strict-mcp-config", "--disallowedTools", "Bash,Read,Write,Edit,NotebookEdit,Task,WebFetch,WebSearch,Glob,Grep"];
+function plannerTurn(cliId: string, binPath: string, prompt: string, resumeId: string | null): Promise<{ out: string; sessionId: string | null }> {
+  const isAgy = cliId === "antigravity";
+  const resumeFlag = isAgy ? "--conversation" : "--resume";
+  const base = resumeId ? ["-p", resumeFlag, resumeId, prompt] : ["-p", prompt];
+  const args = isAgy 
+    ? [...base, "--output-format", "json", "--disable-slash-commands"]
+    : [...base, "--output-format", "json", "--strict-mcp-config", "--disallowedTools", "Bash,Read,Write,Edit,NotebookEdit,Task,WebFetch,WebSearch,Glob,Grep"];
   return new Promise((resolve) => {
     const child = spawn(binPath, args, { cwd: careerOpsRoot(), env: process.env, stdio: ["ignore", "pipe", "pipe"] });
     let buf = "";
@@ -116,8 +120,8 @@ export async function driveSession(
 ): Promise<DriveResult> {
   const resolved = resolveCli(cliId);
   const steps: DriveStep[] = [];
-  if (!resolved || cliId !== "claude") {
-    return { reached: false, turns: 0, reason: "Agentic drive currently needs Claude Code (browser-driving CLI).", steps };
+  if (!resolved || (cliId !== "claude" && cliId !== "antigravity")) {
+    return { reached: false, turns: 0, reason: "Agentic drive currently needs Claude Code or Antigravity CLI.", steps };
   }
   const shot = async () => {
     try {
@@ -164,7 +168,7 @@ ${snap.text}
 
 Reply ONE action JSON.`;
 
-    const { out, sessionId } = await plannerTurn(resolved.binPath, prompt, resumeId);
+    const { out, sessionId } = await plannerTurn(cliId, resolved.binPath, prompt, resumeId);
     if (sessionId) resumeId = sessionId;
     const act = parseAction(out);
     if (!act) {
