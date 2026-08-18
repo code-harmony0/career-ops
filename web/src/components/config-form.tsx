@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/cn";
 import { CadenceSettings } from "@/components/followups/cadence-settings";
 import { LocationSettings } from "@/components/location-settings";
+import { MarketSettings } from "@/components/market-settings";
 
 type Cli = {
   id: string;
@@ -295,6 +296,7 @@ export function ConfigForm() {
 
       <CadenceSettings />
       <LocationSettings />
+      <MarketSettings />
 
       <div className="mt-8 flex items-center gap-3">
         <button

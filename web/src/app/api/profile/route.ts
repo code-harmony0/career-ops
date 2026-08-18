@@ -22,6 +22,7 @@ type ProfilePatch = {
   compMax?: number;
   currency?: string;
   remote?: string;
+  modesDir?: string;
 };
 
 function isObj(v: unknown): v is Record<string, unknown> {
@@ -50,6 +51,7 @@ function patchToProfile(p: ProfilePatch): Record<string, unknown> {
   if (p.currency) comp.currency = p.currency;
   if (p.remote) comp.location_flexibility = p.remote;
   if (Object.keys(comp).length) out.compensation = comp;
+  if (p.modesDir) out.language = { modes_dir: p.modesDir };
   // seniority intentionally not written (no canonical home in profile.yml);
   // archetypes/narrative live in modes/_profile.md — this writer never touches them.
   return out;
@@ -69,7 +71,9 @@ export async function GET() {
   }
   const candidate = isObj(profile.candidate) ? profile.candidate : {};
   const location = typeof candidate.location === "string" ? candidate.location : "";
-  return Response.json({ location });
+  const language = isObj(profile.language) ? profile.language : {};
+  const modesDir = typeof language.modes_dir === "string" ? language.modes_dir : "modes/";
+  return Response.json({ location, modesDir });
 }
 
 export async function POST(req: Request) {
